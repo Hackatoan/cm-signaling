@@ -173,19 +173,23 @@ wss.on('connection', (ws) => {
                 send({ type: 'registered', userId });
                 break;
             }
-            case 'call-request':
+            case 'call-request': {
                 if (!userId) return;
-                if (!relay(msg.to, msg)) send({ type: 'call-failed', reason: 'User not available' });
+                const to = String(msg.to || '').slice(0, MAX_ID_LEN);
+                if (!relay(to, msg)) send({ type: 'call-failed', reason: 'User not available' });
                 break;
+            }
             case 'call-accepted':
             case 'call-declined':
             case 'call-ended':
             case 'offer':
             case 'answer':
-            case 'ice':
+            case 'ice': {
                 if (!userId) return;
-                relay(msg.to, msg);
+                const to = String(msg.to || '').slice(0, MAX_ID_LEN);
+                relay(to, msg);
                 break;
+            }
         }
     };
     // Any throw inside the async handler (e.g. a field that can't be coerced
