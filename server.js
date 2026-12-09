@@ -71,7 +71,7 @@ const MAX_NAME_LEN = 100;
 
 const wss = new WebSocket.Server({ server, maxPayload: 64 * 1024 }); // cap frame size: SDP/ICE messages are small; without this a client can send up to ws's 100MB default per-message, a cheap DoS lever on a public endpoint
 const peers = new Map(); // peerKey(namespace, userId) -> { ws, name }
-const peerKey = (ns, id) => JSON.stringify([ns, String(id)]);
+const peerKey = (ns, id) => `${ns}::${String(id)}`;
 
 // Flood protection: cap how many signaling messages a single connection can
 // send in a rolling window, so one misbehaving client can't spam another
