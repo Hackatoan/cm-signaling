@@ -68,6 +68,7 @@ async function verifyOwnership(userId, token) {
 
 const MAX_ID_LEN = 200;
 const MAX_NAME_LEN = 100;
+const truncate = (str, maxLen) => str.length > maxLen ? str.slice(0, maxLen) : str;
 
 const wss = new WebSocket.Server({ server, maxPayload: 64 * 1024 }); // cap frame size: SDP/ICE messages are small; without this a client can send up to ws's 100MB default per-message, a cheap DoS lever on a public endpoint
 const peers = new Map(); // peerKey(namespace, userId) -> { ws, name }
@@ -144,8 +145,8 @@ wss.on('connection', (ws) => {
 
         switch (msg.type) {
             case 'register': {
-                const candidateId = String(msg.userId ?? '').slice(0, MAX_ID_LEN);
-                const candidateName = String(msg.name || candidateId).slice(0, MAX_NAME_LEN);
+                const candidateId = truncate(String(msg.userId ?? ''), MAX_ID_LEN);
+                const candidateName = truncate(String(msg.name || candidateId), MAX_NAME_LEN);
                 if (!candidateId || registerInFlight) return;
                 registerInFlight = true;
                 let ns;
@@ -175,7 +176,7 @@ wss.on('connection', (ws) => {
             }
             case 'call-request': {
                 if (!userId) return;
-                const to = String(msg.to || '').slice(0, MAX_ID_LEN);
+                const to = truncate(String(msg.to || ''), MAX_ID_LEN);
                 if (!relay(to, msg)) send({ type: 'call-failed', reason: 'User not available' });
                 break;
             }
@@ -186,7 +187,7 @@ wss.on('connection', (ws) => {
             case 'answer':
             case 'ice': {
                 if (!userId) return;
-                const to = String(msg.to || '').slice(0, MAX_ID_LEN);
+                const to = truncate(String(msg.to || ''), MAX_ID_LEN);
                 relay(to, msg);
                 break;
             }
