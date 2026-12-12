@@ -115,21 +115,19 @@ wss.on('connection', (ws) => {
     const relay = (to, payload) => {
         // Only route within the caller's own Canvas instance.
         const peer = peers.get(peerKey(userNs, to));
-        if (peer?.ws.readyState === WebSocket.OPEN) {
-            // Mutate the already-parsed message in place instead of spreading
-            // it into a fresh object on every call. `payload` is always the
-            // per-message object from JSON.parse(raw) and is never reused
-            // after this, so there's no aliasing risk — this just avoids an
-            // extra object allocation + property copy on the hottest path in
-            // the server (every offer/answer/ice/call-* message goes through
-            // relay(), and a single call can generate dozens of ICE hops).
-            payload.from = userId;
-            payload.fromName = userName;
-            try { peer.ws.send(JSON.stringify(payload)); }
-            catch {}
-            return true;
-        }
-        return false;
+        if (!peer || peer.ws.readyState !== WebSocket.OPEN) return false;
+        // Mutate the already-parsed message in place instead of spreading
+        // it into a fresh object on every call. `payload` is always the
+        // per-message object from JSON.parse(raw) and is never reused
+        // after this, so there's no aliasing risk — this just avoids an
+        // extra object allocation + property copy on the hottest path in
+        // the server (every offer/answer/ice/call-* message goes through
+        // relay(), and a single call can generate dozens of ICE hops).
+        payload.from = userId;
+        payload.fromName = userName;
+        try { peer.ws.send(JSON.stringify(payload)); }
+        catch {}
+        return true;
     };
 
     const onMessage = async (raw) => {
